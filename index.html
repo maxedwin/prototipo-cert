@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard Certificados</title>
+
+    <!-- Ant Design -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/antd/4.24.15/antd.min.css"
+    />
+
+    <!-- React -->
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+
+    <!-- Ant Design JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/antd/4.24.15/antd.min.js"></script>
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/@ant-design/icons@4.7.0/dist/index.umd.js"></script>
+
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        background: #f0f2f5;
+      }
+      .login-container {
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #1677ff, #13c2c2);
+      }
+      .login-box {
+        background: white;
+        padding: 32px;
+        width: 350px;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+      .logo {
+        text-align: center;
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        color: #1677ff;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="app"></div>
+
+    <script type="text/babel">
+      const {
+        Layout,
+        Menu,
+        Table,
+        Button,
+        Modal,
+        Form,
+        Input,
+        Select,
+        Upload,
+        Tag,
+        message,
+      } = antd;
+      const { Header, Sider, Content } = Layout;
+      const { UserOutlined, FileTextOutlined, LogoutOutlined } = icons;
+      const { Option } = Select;
+
+      /* ==== USUARIOS SIMULADOS ==== */
+      const users = [
+        { username: "admin", password: "admin123", role: "ADMIN" },
+        {
+          username: "cliente1",
+          password: "cliente123",
+          role: "CLIENTE",
+          cliente: "Empresa ABC",
+        },
+      ];
+
+      /* ==== CERTIFICADOS SIMULADOS ==== */
+      const initialCerts = [
+        {
+          id: 1,
+          codigo: "CERT-001",
+          nombre: "Certificado ISO",
+          cliente: "Empresa ABC",
+          estado: "CARGADO",
+        },
+        {
+          id: 2,
+          codigo: "CERT-002",
+          nombre: "Certificado Seguridad",
+          cliente: "Empresa ABC",
+          estado: "PENDIENTE",
+        },
+        {
+          id: 3,
+          codigo: "CERT-003",
+          nombre: "Certificado Ambiental",
+          cliente: "Juan Pérez",
+          estado: "CARGADO",
+        },
+      ];
+
+      function Login({ onLogin }) {
+        const login = (values) => {
+          const user = users.find(
+            (u) =>
+              u.username === values.username && u.password === values.password,
+          );
+          if (!user) return message.error("Credenciales inválidas");
+          onLogin(user);
+        };
+
+        return (
+          <div className="login-container">
+            <div className="login-box">
+              <div className="logo">Sistema de Certificados</div>
+              <Form layout="vertical" onFinish={login}>
+                <Form.Item name="username" label="Usuario" required>
+                  <Input />
+                </Form.Item>
+                <Form.Item name="password" label="Contraseña" required>
+                  <Input.Password />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" block>
+                  Iniciar sesión
+                </Button>
+              </Form>
+            </div>
+          </div>
+        );
+      }
+
+      function Dashboard({ user, onLogout }) {
+        const [certs, setCerts] = React.useState(initialCerts);
+        const [modal, setModal] = React.useState(false);
+
+        const visibles =
+          user.role === "ADMIN"
+            ? certs
+            : certs.filter((c) => c.cliente === user.cliente);
+
+        const columns = [
+          { title: "Código", dataIndex: "codigo" },
+          { title: "Nombre", dataIndex: "nombre" },
+          { title: "Cliente", dataIndex: "cliente" },
+          {
+            title: "Estado",
+            dataIndex: "estado",
+            render: (e) =>
+              e === "PENDIENTE" ? (
+                <Tag color="orange">Pendiente</Tag>
+              ) : (
+                <Tag color="green">Cargado</Tag>
+              ),
+          },
+          {
+            title: "Acciones",
+            render: (_, r) =>
+              r.estado === "CARGADO" ? (
+                <Button type="link">Descargar</Button>
+              ) : (
+                user.role === "ADMIN" && <Button type="link">Subir PDF</Button>
+              ),
+          },
+        ];
+
+        const crearCert = (v) => {
+          setCerts([
+            ...certs,
+            {
+              id: Date.now(),
+              codigo: v.codigo,
+              nombre: v.nombre,
+              cliente: v.cliente,
+              estado: "PENDIENTE",
+            },
+          ]);
+          setModal(false);
+          message.success("Certificado creado");
+        };
+
+        return (
+          <Layout style={{ minHeight: "100vh" }}>
+            <Sider theme="dark">
+              <div
+                style={{
+                  color: "white",
+                  padding: 16,
+                  textAlign: "center",
+                  fontWeight: "bold",
+                }}
+              >
+                Dashboard
+              </div>
+              <Menu theme="dark" mode="inline">
+                <Menu.Item icon={<FileTextOutlined />}>Certificados</Menu.Item>
+                <Menu.Item icon={<LogoutOutlined />} onClick={onLogout}>
+                  Salir
+                </Menu.Item>
+              </Menu>
+            </Sider>
+
+            <Layout>
+              <Header
+                style={{
+                  background: "white",
+                  textAlign: "right",
+                  paddingRight: 20,
+                }}
+              >
+                <UserOutlined /> {user.username}
+              </Header>
+
+              <Content style={{ margin: 16 }}>
+                <div
+                  style={{ background: "white", padding: 24, borderRadius: 8 }}
+                >
+                  <h2>Listado de Certificados</h2>
+
+                  {user.role === "ADMIN" && (
+                    <Button type="primary" onClick={() => setModal(true)}>
+                      Nuevo Certificado
+                    </Button>
+                  )}
+
+                  <Table
+                    style={{ marginTop: 16 }}
+                    columns={columns}
+                    dataSource={visibles}
+                    rowKey="id"
+                  />
+                </div>
+              </Content>
+            </Layout>
+
+            <Modal
+              title="Nuevo Certificado"
+              visible={modal}
+              onCancel={() => setModal(false)}
+              footer={null}
+            >
+              <Form layout="vertical" onFinish={crearCert}>
+                <Form.Item name="codigo" label="Código" required>
+                  <Input />
+                </Form.Item>
+                <Form.Item name="nombre" label="Nombre" required>
+                  <Input />
+                </Form.Item>
+                <Form.Item name="cliente" label="Cliente" required>
+                  <Select>
+                    <Option value="Empresa ABC">Empresa ABC</Option>
+                    <Option value="Juan Pérez">Juan Pérez</Option>
+                  </Select>
+                </Form.Item>
+                <Button type="primary" htmlType="submit" block>
+                  Crear
+                </Button>
+              </Form>
+            </Modal>
+          </Layout>
+        );
+      }
+
+      function App() {
+        const [user, setUser] = React.useState(null);
+        return user ? (
+          <Dashboard user={user} onLogout={() => setUser(null)} />
+        ) : (
+          <Login onLogin={setUser} />
+        );
+      }
+
+      ReactDOM.render(<App />, document.getElementById("app"));
+    </script>
+  </body>
+</html>
